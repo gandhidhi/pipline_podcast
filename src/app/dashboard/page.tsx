@@ -76,11 +76,11 @@ export default function DashboardPage() {
     <div className="min-h-screen bg-gray-50">
       <Navbar />
       <main className="max-w-5xl mx-auto px-4 py-8">
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
           <h1 className="text-2xl font-bold">プロジェクト一覧</h1>
           <button
             onClick={() => setShowForm((v) => !v)}
-            className="bg-black text-white text-sm px-4 py-2 rounded-lg hover:bg-gray-800"
+            className="bg-black text-white text-sm px-4 py-2 rounded-lg hover:bg-gray-800 w-full sm:w-auto"
           >
             + 新規プロジェクト
           </button>

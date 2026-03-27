@@ -21,7 +21,7 @@ export default function Navbar() {
           Podcast Pipeline
         </Link>
         <nav className="flex items-center gap-4 text-sm text-black">
-          <Link href="/dashboard" className="hover:text-black">
+          <Link href="/dashboard" className="hidden sm:block hover:text-black">
             プロジェクト一覧
           </Link>
           <button onClick={handleLogout} className="hover:text-black text-gray-500">

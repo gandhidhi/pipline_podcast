@@ -111,11 +111,11 @@ export default function ProjectPage() {
             ← プロジェクト一覧
           </Link>
         </div>
-        <div className="flex items-center justify-between mb-2">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-2">
           <h1 className="text-2xl font-bold">{project.name}</h1>
           <button
             onClick={() => setShowForm((v) => !v)}
-            className="bg-black text-white text-sm px-4 py-2 rounded-lg hover:bg-gray-800"
+            className="bg-black text-white text-sm px-4 py-2 rounded-lg hover:bg-gray-800 w-full sm:w-auto"
           >
             + エピソード追加
           </button>

@@ -185,21 +185,36 @@ export default function EpisodePage() {
           </div>
         </div>
 
-        {/* タブ */}
-        <div className="flex border-b border-gray-200 mb-6">
-          {TABS.map((tab) => (
-            <button
-              key={tab.key}
-              onClick={() => setActiveTab(tab.key)}
-              className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors ${
-                activeTab === tab.key
-                  ? "border-black text-black"
-                  : "border-transparent text-black hover:text-black"
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+        {/* タブ：モバイルはドロップダウン、sm以上はタブ */}
+        <div className="mb-6">
+          {/* モバイル用セレクト */}
+          <select
+            value={activeTab}
+            onChange={(e) => setActiveTab(e.target.value as Tab)}
+            className="sm:hidden w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black bg-white"
+          >
+            {TABS.map((tab) => (
+              <option key={tab.key} value={tab.key}>
+                {tab.label}
+              </option>
+            ))}
+          </select>
+          {/* デスクトップ用タブ */}
+          <div className="hidden sm:flex border-b border-gray-200">
+            {TABS.map((tab) => (
+              <button
+                key={tab.key}
+                onClick={() => setActiveTab(tab.key)}
+                className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors ${
+                  activeTab === tab.key
+                    ? "border-black text-black"
+                    : "border-transparent text-black hover:text-black"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* 音声ファイル */}
@@ -213,8 +228,8 @@ export default function EpisodePage() {
                 <audio controls className="w-full" key={audioSignedUrl ?? episode.audioUrl}>
                   {audioSignedUrl && <source src={audioSignedUrl} />}
                 </audio>
-                <div className="flex gap-2">
-                  <label className={`text-sm px-4 py-2 rounded-lg border border-gray-300 hover:bg-gray-50 cursor-pointer ${uploading ? "opacity-50 pointer-events-none" : ""}`}>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <label className={`text-sm px-4 py-2 rounded-lg border border-gray-300 hover:bg-gray-50 cursor-pointer text-center ${uploading ? "opacity-50 pointer-events-none" : ""}`}>
                     {uploading ? "アップロード中..." : "ファイルを変更"}
                     <input
                       type="file"
