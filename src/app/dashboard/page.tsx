@@ -1,34 +1,74 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
-import { mockProjects } from "@/lib/mockData";
+import { createClient } from "@/lib/supabase";
 import { Project } from "@/types";
 
 export default function DashboardPage() {
-  const [projects, setProjects] = useState<Project[]>(mockProjects);
+  const supabase = createClient();
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
 
-  function handleCreate(e: React.FormEvent) {
+  useEffect(() => {
+    async function load() {
+      const { data } = await supabase
+        .from("projects")
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (data) {
+        setProjects(
+          data.map((p) => ({
+            id: p.id,
+            userId: p.user_id,
+            name: p.name,
+            description: p.description ?? "",
+            createdAt: p.created_at,
+          }))
+        );
+      }
+      setLoading(false);
+    }
+    load();
+  }, []);
+
+  async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     if (!name.trim()) return;
-    const newProject: Project = {
-      id: `project-${Date.now()}`,
-      userId: "user-1",
-      name: name.trim(),
-      description: description.trim(),
-      createdAt: new Date().toISOString(),
-    };
-    setProjects((prev) => [newProject, ...prev]);
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return;
+
+    const { data } = await supabase
+      .from("projects")
+      .insert({ name: name.trim(), description: description.trim(), user_id: user.id })
+      .select()
+      .single();
+
+    if (data) {
+      setProjects((prev) => [
+        {
+          id: data.id,
+          userId: data.user_id,
+          name: data.name,
+          description: data.description ?? "",
+          createdAt: data.created_at,
+        },
+        ...prev,
+      ]);
+    }
     setName("");
     setDescription("");
     setShowForm(false);
   }
 
-  function handleDelete(id: string) {
+  async function handleDelete(id: string) {
+    await supabase.from("projects").delete().eq("id", id);
     setProjects((prev) => prev.filter((p) => p.id !== id));
   }
 
@@ -91,7 +131,9 @@ export default function DashboardPage() {
           </form>
         )}
 
-        {projects.length === 0 ? (
+        {loading ? (
+          <p className="text-sm text-gray-500">読み込み中...</p>
+        ) : projects.length === 0 ? (
           <p className="text-black text-sm">プロジェクトがありません。</p>
         ) : (
           <ul className="space-y-3">
@@ -103,9 +145,7 @@ export default function DashboardPage() {
                 <Link href={`/projects/${project.id}`} className="flex-1 min-w-0">
                   <p className="font-semibold truncate">{project.name}</p>
                   {project.description && (
-                    <p className="text-sm text-black mt-0.5 truncate">
-                      {project.description}
-                    </p>
+                    <p className="text-sm text-black mt-0.5 truncate">{project.description}</p>
                   )}
                 </Link>
                 <button

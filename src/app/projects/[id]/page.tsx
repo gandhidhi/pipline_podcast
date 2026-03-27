@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
-import { mockProjects, mockEpisodes } from "@/lib/mockData";
-import { Episode } from "@/types";
+import { createClient } from "@/lib/supabase";
+import { Project, Episode } from "@/types";
 
 const STATUS_LABEL: Record<string, string> = {
   draft: "下書き",
@@ -20,38 +20,75 @@ const STATUS_COLOR: Record<string, string> = {
 };
 
 export default function ProjectPage() {
+  const supabase = createClient();
   const { id } = useParams<{ id: string }>();
-  const project = mockProjects.find((p) => p.id === id);
-  const initial = mockEpisodes.filter((e) => e.projectId === id);
-  const [episodes, setEpisodes] = useState<Episode[]>(initial);
+  const [project, setProject] = useState<Project | null>(null);
+  const [episodes, setEpisodes] = useState<Episode[]>([]);
+  const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [title, setTitle] = useState("");
 
-  function handleCreate(e: React.FormEvent) {
+  useEffect(() => {
+    async function load() {
+      const [{ data: projectData }, { data: episodeData }] = await Promise.all([
+        supabase.from("projects").select("*").eq("id", id).single(),
+        supabase
+          .from("episodes")
+          .select("*")
+          .eq("project_id", id)
+          .order("episode_number", { ascending: true }),
+      ]);
+
+      if (projectData) {
+        setProject({
+          id: projectData.id,
+          userId: projectData.user_id,
+          name: projectData.name,
+          description: projectData.description ?? "",
+          createdAt: projectData.created_at,
+        });
+      }
+      if (episodeData) {
+        setEpisodes(episodeData.map(toEpisode));
+      }
+      setLoading(false);
+    }
+    load();
+  }, [id]);
+
+  async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     if (!title.trim()) return;
     const nextNumber =
       episodes.length > 0 ? Math.max(...episodes.map((e) => e.episodeNumber)) + 1 : 1;
-    const newEpisode: Episode = {
-      id: `episode-${Date.now()}`,
-      projectId: id,
-      title: title.trim(),
-      episodeNumber: nextNumber,
-      status: "draft",
-      audioUrl: null,
-      transcription: null,
-      blogText: null,
-      emailText: null,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-    setEpisodes((prev) => [...prev, newEpisode]);
+
+    const { data } = await supabase
+      .from("episodes")
+      .insert({ project_id: id, title: title.trim(), episode_number: nextNumber, status: "draft" })
+      .select()
+      .single();
+
+    if (data) {
+      setEpisodes((prev) => [...prev, toEpisode(data)]);
+    }
     setTitle("");
     setShowForm(false);
   }
 
-  function handleDelete(episodeId: string) {
+  async function handleDelete(episodeId: string) {
+    await supabase.from("episodes").delete().eq("id", episodeId);
     setEpisodes((prev) => prev.filter((e) => e.id !== episodeId));
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <Navbar />
+        <main className="max-w-5xl mx-auto px-4 py-8">
+          <p className="text-sm text-gray-500">読み込み中...</p>
+        </main>
+      </div>
+    );
   }
 
   if (!project) {
@@ -160,4 +197,20 @@ export default function ProjectPage() {
       </main>
     </div>
   );
+}
+
+function toEpisode(row: Record<string, unknown>): Episode {
+  return {
+    id: row.id as string,
+    projectId: row.project_id as string,
+    title: row.title as string,
+    episodeNumber: row.episode_number as number,
+    status: row.status as Episode["status"],
+    audioUrl: (row.audio_file_path as string) ?? null,
+    transcription: (row.transcript as string) ?? null,
+    blogText: (row.blog_text as string) ?? null,
+    emailText: (row.email_text as string) ?? null,
+    createdAt: row.created_at as string,
+    updatedAt: row.updated_at as string,
+  };
 }
